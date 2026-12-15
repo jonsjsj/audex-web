@@ -7,6 +7,13 @@ data model may still change between releases. `VERSION` at the repo root is
 the source of truth CI stamps every image with; bump it alongside an entry
 here whenever there's something worth shipping.
 
+## [0.10.1] - 2026-12-15
+
+### Security
+- **Only update admins can update Webdex.** The one-click update uses the host's Docker socket, which is root on that
+  host. A new `UPDATE_ADMINS` setting (ABS usernames or emails, comma-separated) limits who sees and can press
+  Settings → Update now. Left blank, anyone signed in still can, as before.
+
 ## [0.10.0] - 2026-11-25
 
 What Webdex picks up from the Audex app.

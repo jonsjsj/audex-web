@@ -28,6 +28,23 @@ from app.core.config import settings
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
+
+def is_update_admin(identity) -> bool:
+    """Whether this person may run the self-update. The update talks to the host's
+    Docker socket, which is root on that host, so when UPDATE_ADMINS is set only the
+    names in it qualify (matched against the ABS username and the email, case ignored)."""
+    allowed = {a.strip().lower() for a in (settings.UPDATE_ADMINS or "").split(",") if a.strip()}
+    if not allowed:
+        return True
+    names = {(getattr(identity, "abs_username", None) or "").lower(), (getattr(identity, "email", None) or "").lower()}
+    return bool(allowed & (names - {""}))
+
+
+async def require_update_admin(identity=Depends(get_current_identity)):
+    if not is_update_admin(identity):
+        raise HTTPException(403, "Only an update admin can update Webdex.")
+    return identity
+
 # Where the updater records its progress. Lives in the data volume so the
 # freshly-recreated container can read back what its predecessor's swap did —
 # the whole point of the status endpoint is to survive the restart. Plain
@@ -118,11 +135,11 @@ async def _pull_image(client: httpx.AsyncClient, image: str, tag: str) -> None:
 
 @router.get("/update/available")
 async def update_available(identity=Depends(get_current_identity)):
-    return {"available": os.path.exists(settings.DOCKER_SOCK)}
+    return {"available": os.path.exists(settings.DOCKER_SOCK) and is_update_admin(identity)}
 
 
 @router.get("/update/status")
-async def update_status(identity=Depends(get_current_identity)):
+async def update_status(identity=Depends(require_update_admin)):
     result = await _update_status_raw()
     if result.get("state") in ("success", "failed"):
         step = result.get("step") or ""
@@ -216,7 +233,7 @@ async def update_check(identity=Depends(get_current_identity)):
 
 
 @router.post("/update")
-async def trigger_update(identity=Depends(get_current_identity)):
+async def trigger_update(identity=Depends(require_update_admin)):
     """Starts the update and returns AT ONCE. Downloading a new image takes a minute or more — far longer than a
     reverse proxy will hold a request open, and the page used to sit on "Updating…" with nothing to show for it
     (and give up waiting before a slow pull finished). The work runs in the background and records where it is

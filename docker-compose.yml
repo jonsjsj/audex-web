@@ -29,6 +29,8 @@ services:
       - DATABASE_URL=sqlite+aiosqlite:////data/audexweb.db
       - UPDATE_IMAGE=${UPDATE_IMAGE:-ghcr.io/jonsjsj/audex-web:latest}
       - UPDATE_CONTAINER_NAME=${UPDATE_CONTAINER_NAME:-audex-web}
+      # Who may press Settings → Update now (ABS usernames or emails, comma-separated). Blank = anyone signed in.
+      - UPDATE_ADMINS=${UPDATE_ADMINS:-}
       # Settings → "Report a problem" + automatic crash capture, filed as
       # GitHub issues (see backend/app/api/report.py) — blank disables it.
       - REPORT_GITHUB_TOKEN=${REPORT_GITHUB_TOKEN:-}

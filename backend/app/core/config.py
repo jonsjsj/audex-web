@@ -61,9 +61,12 @@ class Settings(BaseSettings):
     # ── Self-update (Settings → Update now) — see api/admin.py. Only works
     # when the host bind-mounts its own Docker socket in (docker-compose.yml
     # documents this); harmless/unused otherwise. This app is a single-user
-    # homelab tool with no separate admin role, so any signed-in person can
-    # trigger it — same trust model as everything else here.
+    # homelab tool with no separate admin role. The socket is root on the
+    # host, so UPDATE_ADMINS (comma-separated ABS usernames or emails, case
+    # ignored) limits who may see and press the button. Blank keeps the old
+    # behaviour: any signed-in person can.
     DOCKER_SOCK: str = "/var/run/docker.sock"
+    UPDATE_ADMINS: str = ""
     UPDATE_IMAGE: str = "ghcr.io/jonsjsj/audex-web:latest"
     UPDATE_CONTAINER_NAME: str = "audex-web"
     UPDATE_REPO: str = "jonsjsj/audex-web"  # owner/repo — where VERSION/CHANGELOG.md are checked
